@@ -3,6 +3,7 @@ package termview
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -144,6 +145,12 @@ func (m Model) waitProcessExit() {
 		exitCode = exitErr.ExitCode()
 	case m.cmd.ProcessState != nil:
 		exitCode = m.cmd.ProcessState.ExitCode()
+	}
+
+	// A non-zero exit code is not always accompanied by an error (e.g. on Windows),
+	// make sure that consumers always get a non-nil error for a failed process.
+	if err == nil && exitCode != 0 {
+		err = fmt.Errorf("process exited with code %d", exitCode)
 	}
 
 	m.state.exitCode = exitCode
