@@ -597,12 +597,6 @@ func (m *Model) Close() {
 	}
 
 	m.markClosed()
-
-	// Now get rid of the emulator, we're explicitly done with it and no
-	// longer need its output.
-	if m.emu != nil {
-		_ = m.emu.Emulator.Close()
-	}
 }
 
 func (m *Model) markClosed() {
@@ -614,6 +608,19 @@ func (m *Model) markClosed() {
 	}
 	if m.state != nil {
 		m.state.closed.Store(true)
+	}
+
+	// Cannot use close directly because of this bug:
+	// https://github.com/charmbracelet/x/pull/1054
+	// if m.emu != nil {
+	// 	_ = m.emu.Emulator.Close()
+	// }
+	// Workaround for the above
+	if m.emu != nil {
+		inputPipe := m.emu.InputPipe()
+		if closer, ok := inputPipe.(io.Closer); ok {
+			_ = closer.Close()
+		}
 	}
 }
 
